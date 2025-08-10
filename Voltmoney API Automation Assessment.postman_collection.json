@@ -1,0 +1,688 @@
+{
+	"info": {
+		"_postman_id": "4eb02e3b-7e24-43bb-9b9b-a2d986272c88",
+		"name": "Voltmoney API Automation Assessment",
+		"description": "A simplified collection demonstrating core API automation concepts including CRUD operations, authentication, data validation, and error handling.",
+		"schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+		"_exporter_id": "28205545",
+		"_collection_link": "https://warped-star-377604-1.postman.co/workspace/Voltmoney-APIs~558ede28-3a9b-4504-9261-27c3ce9ad98d/collection/28205545-4eb02e3b-7e24-43bb-9b9b-a2d986272c88?action=share&source=collection_link&creator=28205545"
+	},
+	"item": [
+		{
+			"name": "1. Authentication Tests",
+			"item": [
+				{
+					"name": "Get API Key (Authentication)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Check if response status is 200 (Success)",
+									"pm.test(\"Status is 200 - API Key generated successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Test 2: Verify response has JSON format",
+									"pm.test(\"Response is valid JSON\", function () {",
+									"    pm.response.to.be.json;",
+									"});",
+									"",
+									"// Test 3: Check if apiKey exists in response",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Response contains apiKey\", function () {",
+									"    pm.expect(responseJson).to.have.property('apiKey');",
+									"});",
+									"",
+									"// Test 4: Validate apiKey is not empty",
+									"pm.test(\"API Key is not empty\", function () {",
+									"    pm.expect(responseJson.apiKey).to.not.be.empty;",
+									"});",
+									"",
+									"// Store API key for future requests",
+									"if (pm.response.code === 200) {",
+									"    pm.collectionVariables.set('apiKey', responseJson.apiKey);",
+									"    console.log('API Key stored: ' + responseJson.apiKey);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"auth": {
+							"type": "noauth"
+						},
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/auth",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"auth"
+							]
+						},
+						"description": "This request obtains an API key for authentication. It demonstrates how to handle authentication in API testing."
+					},
+					"response": []
+				}
+			],
+			"description": "This folder contains authentication-related tests. Authentication is the first step in most API automation scenarios."
+		},
+		{
+			"name": "2. Account Management (CRUD Operations)",
+			"item": [
+				{
+					"name": "Create New Account (CREATE)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Generate test data dynamically",
+									"const randomFirstName = pm.variables.replaceIn('{{$randomFirstName}}');",
+									"const randomLastName = pm.variables.replaceIn('{{$randomLastName}}');",
+									"const fullName = randomFirstName + ' ' + randomLastName;",
+									"",
+									"// Create request payload",
+									"const accountData = {",
+									"    'owner': fullName,",
+									"    'balance': 100,",
+									"    'currency': 'USD'",
+									"};",
+									"",
+									"// Store payload in variable for request body",
+									"pm.variables.set('accountPayload', JSON.stringify(accountData));",
+									"console.log('Creating account for: ' + fullName);"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Successful creation (201 Created)",
+									"pm.test(\"Account created successfully (Status 200)\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Test 2: Response contains account object",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Response contains account object\", function () {",
+									"    pm.expect(responseJson).to.have.property('account');",
+									"});",
+									"",
+									"// Test 3: Account has valid ID",
+									"pm.test(\"Account has valid ID\", function () {",
+									"    pm.expect(responseJson.account.id).to.be.a('number');",
+									"    pm.expect(responseJson.account.id).to.be.above(0);",
+									"});",
+									"",
+									"// Save account ID for future tests",
+									"if (responseJson.account && responseJson.account.id) {",
+									"    pm.collectionVariables.set('accountId', responseJson.account.id);",
+									"    console.log('Account ID saved: ' + responseJson.account.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{accountPayload}}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/accounts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"accounts"
+							]
+						},
+						"description": "Creates a new account. This demonstrates the CREATE operation in CRUD testing."
+					},
+					"response": []
+				},
+				{
+					"name": "Get Account Details (READ)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Successful retrieval",
+									"pm.test(\"Account retrieved successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Test 2: Response structure validation",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Response has correct structure\", function () {",
+									"    pm.expect(responseJson).to.have.property('account');",
+									"    pm.expect(responseJson.account).to.have.property('id');",
+									"    pm.expect(responseJson.account).to.have.property('owner');",
+									"    pm.expect(responseJson.account).to.have.property('balance');",
+									"    pm.expect(responseJson.account).to.have.property('currency');",
+									"});",
+									"",
+									"// Test 3: Data type validation",
+									"pm.test(\"Data types are correct\", function () {",
+									"    pm.expect(responseJson.account.id).to.be.a('number');",
+									"    pm.expect(responseJson.account.owner).to.be.a('string');",
+									"    pm.expect(responseJson.account.balance).to.be.a('number');",
+									"    pm.expect(responseJson.account.currency).to.be.a('string');",
+									"});",
+									"",
+									"// Test 4: Business logic validation",
+									"pm.test(\"Account data is valid\", function () {",
+									"    pm.expect(responseJson.account.balance).to.equal(100);",
+									"    pm.expect(responseJson.account.currency).to.equal('USD');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/accounts/{{accountId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"accounts",
+								"{{accountId}}"
+							]
+						},
+						"description": "Retrieves account details by ID. This demonstrates the READ operation in CRUD testing."
+					},
+					"response": []
+				},
+				{
+					"name": "Get All Accounts (READ Collection)",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Successful response",
+									"pm.test(\"Accounts list retrieved successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Test 2: Response contains accounts array",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Response contains accounts array\", function () {",
+									"    pm.expect(responseJson).to.have.property('accounts');",
+									"    pm.expect(responseJson.accounts).to.be.an('array');",
+									"});",
+									"",
+									"// Test 3: Array is not empty (since we created an account)",
+									"pm.test(\"Accounts array is not empty\", function () {",
+									"    pm.expect(responseJson.accounts.length).to.be.above(0);",
+									"});",
+									"",
+									"// Test 4: Find our created account",
+									"const accountId = parseInt(pm.collectionVariables.get('accountId'));",
+									"pm.test(\"Our created account exists in the list\", function () {",
+									"    const ourAccount = responseJson.accounts.find(acc => acc.id === accountId);",
+									"    pm.expect(ourAccount).to.not.be.undefined;",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/accounts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"accounts"
+							]
+						},
+						"description": "Retrieves all accounts. This demonstrates testing collection endpoints and array responses."
+					},
+					"response": []
+				}
+			],
+			"description": "This folder demonstrates CRUD operations (Create, Read, Update, Delete) which are fundamental in API testing."
+		},
+		{
+			"name": "3. Transaction Processing",
+			"item": [
+				{
+					"name": "Create Second Account for Transaction",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Create second account for transaction testing",
+									"const secondAccountData = {",
+									"    'owner': 'Transaction Receiver',",
+									"    'balance': 50,",
+									"    'currency': 'USD'",
+									"};",
+									"",
+									"pm.variables.set('secondAccountPayload', JSON.stringify(secondAccountData));"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"pm.test(\"Second account created successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const responseJson = pm.response.json();",
+									"if (responseJson.account && responseJson.account.id) {",
+									"    pm.collectionVariables.set('secondAccountId', responseJson.account.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{secondAccountPayload}}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/accounts",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"accounts"
+							]
+						},
+						"description": "Creates a second account to enable transaction testing between accounts."
+					},
+					"response": []
+				},
+				{
+					"name": "Valid Transaction Test",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Prepare transaction data",
+									"const transactionData = {",
+									"    'fromAccountId': parseInt(pm.collectionVariables.get('accountId')),",
+									"    'toAccountId': parseInt(pm.collectionVariables.get('secondAccountId')),",
+									"    'amount': 25,",
+									"    'currency': 'USD'",
+									"};",
+									"",
+									"pm.variables.set('transactionPayload', JSON.stringify(transactionData));"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Transaction successful",
+									"pm.test(\"Transaction completed successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Test 2: Success response structure",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Transaction response is valid\", function () {",
+									"    pm.expect(responseJson).to.have.property('success');",
+									"    pm.expect(responseJson.success).to.be.true;",
+									"});",
+									"",
+									"// Test 3: Transaction ID returned",
+									"pm.test(\"Transaction ID provided\", function () {",
+									"    pm.expect(responseJson).to.have.property('transaction');",
+									"    pm.expect(responseJson.transaction).to.have.property('id');",
+									"});",
+									"",
+									"// Save transaction ID",
+									"if (responseJson.transaction && responseJson.transaction.id) {",
+									"    pm.collectionVariables.set('transactionId', responseJson.transaction.id);",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "api-key",
+								"value": "{{apiKey}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{transactionPayload}}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/transactions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"transactions"
+							]
+						},
+						"description": "Tests a valid transaction between two accounts. Demonstrates business logic testing."
+					},
+					"response": []
+				},
+				{
+					"name": "Invalid Transaction Test (Insufficient Funds)",
+					"event": [
+						{
+							"listen": "prerequest",
+							"script": {
+								"exec": [
+									"// Create transaction with insufficient funds",
+									"const invalidTransactionData = {",
+									"    'fromAccountId': parseInt(pm.collectionVariables.get('accountId')),",
+									"    'toAccountId': parseInt(pm.collectionVariables.get('secondAccountId')),",
+									"    'amount': 1000, // More than available balance",
+									"    'currency': 'USD'",
+									"};",
+									"",
+									"pm.variables.set('invalidTransactionPayload', JSON.stringify(invalidTransactionData));"
+								],
+								"type": "text/javascript"
+							}
+						},
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Expect 400 Bad Request for insufficient funds",
+									"pm.test(\"Transaction rejected due to insufficient funds\", function () {",
+									"    pm.response.to.have.status(400);",
+									"});",
+									"",
+									"// Test 2: Error response structure",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Error response has correct structure\", function () {",
+									"    pm.expect(responseJson).to.have.property('name');",
+									"    pm.expect(responseJson).to.have.property('message');",
+									"});",
+									"",
+									"// Test 3: Specific error type",
+									"pm.test(\"Error indicates invalid body/insufficient funds\", function () {",
+									"    pm.expect(responseJson.name).to.equal('invalidBody');",
+									"    pm.expect(responseJson.message).to.include('Insufficient');",
+									"});"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "POST",
+						"header": [
+							{
+								"key": "Content-Type",
+								"value": "application/json"
+							},
+							{
+								"key": "api-key",
+								"value": "{{apiKey}}"
+							}
+						],
+						"body": {
+							"mode": "raw",
+							"raw": "{{invalidTransactionPayload}}"
+						},
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/transactions",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"transactions"
+							]
+						},
+						"description": "Tests error handling by attempting a transaction with insufficient funds. Demonstrates negative testing."
+					},
+					"response": []
+				}
+			],
+			"description": "This folder tests transaction processing, including both valid and invalid scenarios for comprehensive error handling."
+		},
+		{
+			"name": "4. Data Validation & Cleanup",
+			"item": [
+				{
+					"name": "Verify Transaction History",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test 1: Transaction history retrieved",
+									"pm.test(\"Transaction history retrieved successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"// Test 2: Response contains transactions array",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Response contains transactions array\", function () {",
+									"    pm.expect(responseJson).to.have.property('transactions');",
+									"    pm.expect(responseJson.transactions).to.be.an('array');",
+									"});",
+									"",
+									"// Test 3: Our transaction exists",
+									"const transactionId = parseInt(pm.collectionVariables.get('transactionId'));",
+									"if (transactionId && responseJson.transactions.length > 0) {",
+									"    pm.test(\"Our transaction exists in history\", function () {",
+									"        const ourTransaction = responseJson.transactions.find(tx => tx.id === transactionId);",
+									"        pm.expect(ourTransaction).to.not.be.undefined;",
+									"        pm.expect(ourTransaction.amount).to.equal(25);",
+									"    });",
+									"}"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "GET",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/transactions?toAccountId={{secondAccountId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"transactions"
+							],
+							"query": [
+								{
+									"key": "toAccountId",
+									"value": "{{secondAccountId}}"
+								}
+							]
+						},
+						"description": "Verifies transaction history to ensure data integrity after transaction processing."
+					},
+					"response": []
+				},
+				{
+					"name": "Cleanup - Delete Test Accounts",
+					"event": [
+						{
+							"listen": "test",
+							"script": {
+								"exec": [
+									"// Test cleanup",
+									"pm.test(\"Account deleted successfully\", function () {",
+									"    pm.response.to.have.status(200);",
+									"});",
+									"",
+									"const responseJson = pm.response.json();",
+									"pm.test(\"Deletion confirmed\", function () {",
+									"    pm.expect(responseJson.success).to.be.true;",
+									"});",
+									"",
+									"// Clean up collection variables",
+									"pm.collectionVariables.unset('accountId');",
+									"pm.collectionVariables.unset('secondAccountId');",
+									"pm.collectionVariables.unset('transactionId');",
+									"pm.collectionVariables.unset('apiKey');",
+									"",
+									"console.log('Test cleanup completed successfully');"
+								],
+								"type": "text/javascript"
+							}
+						}
+					],
+					"request": {
+						"method": "DELETE",
+						"header": [
+							{
+								"key": "Accept",
+								"value": "application/json"
+							}
+						],
+						"url": {
+							"raw": "{{baseUrl}}/api/v1/accounts/{{accountId}}",
+							"host": [
+								"{{baseUrl}}"
+							],
+							"path": [
+								"api",
+								"v1",
+								"accounts",
+								"{{accountId}}"
+							]
+						},
+						"description": "Cleans up test data by deleting created accounts. This demonstrates the DELETE operation and proper test cleanup."
+					},
+					"response": []
+				}
+			],
+			"description": "This folder handles data validation and cleanup operations to ensure tests don't leave behind test data."
+		}
+	],
+	"auth": {
+		"type": "apikey",
+		"apikey": [
+			{
+				"key": "key",
+				"value": "api-key",
+				"type": "string"
+			},
+			{
+				"key": "value",
+				"value": "{{apiKey}}",
+				"type": "string"
+			}
+		]
+	},
+	"event": [
+		{
+			"listen": "prerequest",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"console.log('Starting API test execution...');"
+				]
+			}
+		},
+		{
+			"listen": "test",
+			"script": {
+				"type": "text/javascript",
+				"exec": [
+					"// Global response time check",
+					"pm.test('Response time is acceptable', function () {",
+					"    pm.expect(pm.response.responseTime).to.be.below(5000);",
+					"});"
+				]
+			}
+		}
+	],
+	"variable": [
+		{
+			"key": "baseUrl",
+			"value": "https://template.postman-echo.com",
+			"type": "string"
+		}
+	]
+}
